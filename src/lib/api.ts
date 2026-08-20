@@ -10,14 +10,12 @@ export function corsHeaders() {
     "Access-Control-Allow-Credentials": "true",
   };
 }
-
 export function jsonResponse(data: unknown, status = 200) {
   return NextResponse.json(data, {
     status,
     headers: corsHeaders(),
   });
 }
-
 export function optionsResponse() {
   return new NextResponse(null, {
     status: 204,
