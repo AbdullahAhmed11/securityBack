@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { createId, readJsonFile, writeJsonFile } from "@/lib/store";
+import { publicApiPath } from "@/lib/publicUrl";
 
 const META_FILE = "report-files.json";
 const UPLOADS_DIR = path.join(process.cwd(), "uploads", "reports");
@@ -61,7 +62,7 @@ export function toReportFileDTO(file: ReportFileRecord): ReportFileDTO {
     reportType: file.reportType,
     notes: file.notes,
     createdAt: file.createdAt,
-    url: `/api/reports/files/${file.id}/file`,
+    url: publicApiPath(`/api/reports/files/${file.id}/file`),
   };
 }
 

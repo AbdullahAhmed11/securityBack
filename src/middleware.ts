@@ -2,37 +2,69 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+function allowedOrigins(): string[] {
+  const fromEnv = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-function corsHeaders() {
+  const defaults = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://security-weld.vercel.app",
+    "https://securityback.onrender.com",
+  ];
+
+  return [...new Set([...fromEnv, ...defaults])];
+}
+
+function corsHeaders(requestOrigin?: string | null) {
+  const allowed = allowedOrigins();
+  const origin =
+    requestOrigin && allowed.includes(requestOrigin)
+      ? requestOrigin
+      : allowed[0];
+
   return {
-    "Access-Control-Allow-Origin": CLIENT_URL,
+    "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Allow-Credentials": "true",
+    Vary: "Origin",
   };
 }
 
-function jsonError(message: string, status: number) {
+function jsonError(
+  message: string,
+  status: number,
+  requestOrigin?: string | null
+) {
   return NextResponse.json(
     { message },
-    { status, headers: corsHeaders() }
+    { status, headers: corsHeaders(requestOrigin) }
   );
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requestOrigin = request.headers.get("origin");
 
   if (!pathname.startsWith("/api")) {
     return NextResponse.next();
   }
 
   if (request.method === "OPTIONS") {
-    return new NextResponse(null, { status: 204, headers: corsHeaders() });
+    return new NextResponse(null, {
+      status: 204,
+      headers: corsHeaders(requestOrigin),
+    });
   }
 
   if (pathname === "/api/health" || pathname === "/api/auth/login") {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    const headers = corsHeaders(requestOrigin);
+    for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+    return res;
   }
 
   const authHeader = request.headers.get("authorization");
@@ -41,7 +73,7 @@ export async function middleware(request: NextRequest) {
     : request.cookies.get("token")?.value;
 
   if (!token) {
-    return jsonError("يجب تسجيل الدخول", 401);
+    return jsonError("يجب تسجيل الدخول", 401, requestOrigin);
   }
 
   try {
@@ -55,12 +87,19 @@ export async function middleware(request: NextRequest) {
     );
 
     if (isWrite && role !== "admin") {
-      return jsonError("غير مصرح — صلاحية المشاهدة فقط", 403);
+      return jsonError("غير مصرح — صلاحية المشاهدة فقط", 403, requestOrigin);
     }
 
-    return NextResponse.next();
+    const res = NextResponse.next();
+    const headers = corsHeaders(requestOrigin);
+    for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
+    return res;
   } catch {
-    return jsonError("جلسة غير صالحة — سجّل الدخول مرة أخرى", 401);
+    return jsonError(
+      "جلسة غير صالحة — سجّل الدخول مرة أخرى",
+      401,
+      requestOrigin
+    );
   }
 }
 

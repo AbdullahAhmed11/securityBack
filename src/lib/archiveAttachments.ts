@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { createId, readJsonFile, writeJsonFile } from "@/lib/store";
 import { getArchiveById } from "@/lib/archiveRepo";
+import { publicApiPath } from "@/lib/publicUrl";
 
 const META_FILE = "archive-attachments.json";
 const UPLOADS_DIR = path.join(process.cwd(), "uploads", "archive");
@@ -64,7 +65,7 @@ export function toArchiveAttachmentDTO(
     kind: file.kind,
     notes: file.notes,
     createdAt: file.createdAt,
-    url: `/api/archive/attachments/${file.id}/file`,
+    url: publicApiPath(`/api/archive/attachments/${file.id}/file`),
   };
 }
 
