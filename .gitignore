@@ -33,6 +33,16 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# local JSON database
+/data/*.json
+!/data/.gitkeep
+
+# uploaded report files
+/uploads/**
+!/uploads/.gitkeep
+!/uploads/reports/.gitkeep
+!/uploads/archive/.gitkeep
+
 # vercel
 .vercel
 
