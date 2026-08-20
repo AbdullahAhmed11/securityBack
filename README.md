@@ -78,3 +78,4 @@ backend/
 ├── .env.local
 └── package.json
 ```
+# securityBack
